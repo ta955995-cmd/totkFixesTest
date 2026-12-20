@@ -236,7 +236,7 @@ DEFAULT_DEPS = ROOT / 'toolchain' / 'deps-mingw'
 # the rebuild built in. A library source that includes one of PER_VERSION_HEADERS stops the library build
 # (library_sources).
 INSTALL_SIDE = {'romfs.c', 'patches.c', 'ov_zstd.c', 'mouse_direct.c', 'ov_ability.c', 'plugin_init.c', 'freecam.c',
-                'exit_buttons.c', 'frame_rate.c'}
+                'exit_buttons.c', 'frame_rate.c', 'kernel_probe.c', 'loader.c', 'main.c', 'memory.c', 'menu_cursor.c', 'quicksave.c'}
 PER_VERSION_HEADERS = ('"patches.h"', '"romfs_config.h"', '"layout.h"')
 LIB_NAME = 'libtotkrt.a'
 AR = UCRT / 'llvm-ar.exe' if WIN else on_path('llvm-ar')
