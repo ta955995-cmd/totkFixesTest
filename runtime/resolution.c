@@ -5,9 +5,10 @@
 // MacNativeGames contributors) make the game read both sizes from the patch page, and the texture heap that holds the
 // output- and scene-sized render targets grows with them.
 //
-// Settings, read at start: TOTK_OUTPUT_RES = <w>x<h> (default 1920x1080, the game's own), TOTK_RENDER_SCALE = the
-// scene's size relative to the output: "game" (default, 5/6, the game's 1600x900 at 1080p) or a percentage; above 100
-// the game supersamples its scene, which smooths edges (anti-aliasing) at the cost of GPU time. The game's own final
+// Settings: TOTK_OUTPUT_RES = <w>x<h> (default 1920x1080, read at start); TOTK_RENDER_SCALE = the scene's size
+// relative to the output: "game" (default, 5/6, the game's 1600x900 at 1080p) or a percentage; above 100 the game
+// supersamples its scene, which smooths edges (anti-aliasing) at the cost of GPU time. On 1.4.3 the scale can change live
+// within the scene heap reserved at start, when no scene upscaler is enabled. The game's own final
 // pass (FSR 1 EASU) scales the scene to the output; the present scales the output to the window (vk_fsr.c).
 //
 // Patch page: +16 the scene size {w, h} as floats, +32 the output size and +48 the swapchain size as {w, h} in one
