@@ -581,11 +581,13 @@ static uint64_t pack(unsigned w, unsigned h) { return (uint64_t)h << 32 | w; }
 
 // TOTK_SHADOW_RANGE (percent, 50 to 400; 100 = the game's): the sun's shadow cascades end at 20, 40, 80 and 160 m by
 // the depth shadow parameters' defaults; in the field the shadow controller computes the boundaries from the camera
-// each frame instead. Other values multiply the boundaries through the cascade patch set (recomp/patches-v143.txt and
-// patches-v121.txt; the controller's sites take page +64 over 20 as the factor), so the sharp first cascade reaches further and the visible steps between cascades move away from the player, at the cost of shadow
-// texels per metre (TOTK_SHADOW_SCALE pays that back).
+// each frame instead. Other values multiply the boundaries through the cascade patch set (recomp/patches-v110.txt,
+// patches-v121.txt and patches-v143.txt; the controller's sites take page +64 over 20 as the factor), so the sharp
+// first cascade reaches further and the visible steps between cascades move away from the player, at the cost of shadow
+// texels per metre (TOTK_SHADOW_SCALE pays that back). The page is read as the game updates its cascade boundaries, so
+// this setting can change without recreating the shadow maps.
 void res_shadow_range_live(void) {
-    static int shown = -1;
+    static int shown = -1, base = -1;
     int pct = cfg_int("TOTK_SHADOW_RANGE");
     pct = pct < 50 ? 50 : pct > 400 ? 400 : pct;
     if (pct == shown) return;
@@ -595,14 +597,15 @@ void res_shadow_range_live(void) {
         if (pct != 100) rt_log("resolution: the generated C has no cascade patch set; shadow_range stays 100");
         return;
     }
+    if (base < 0) base = rt_patch_enabled(set);   // restore the patch set's startup state when returning to 100 %
     if (pct == 100) {
-        rt_patch_switch(set, 0);
-        rt_log("resolution: shadow cascades use the game's own range");
+        if (rt_patch_enabled(set) != base) rt_patch_switch(set, base);
+        rt_log("resolution: shadow cascades use their startup range");
         return;
     }
     float k = (float)pct / 100.0f, d[4] = {20 * k, 40 * k, 80 * k, 160 * k};
     memcpy((uint8_t *)rt_patch_page() + 64, d, sizeof d);
-    rt_patch_switch(set, 1);
+    if (!rt_patch_enabled(set)) rt_patch_switch(set, 1);
     rt_log("resolution: shadow cascades end at %g, %g, %g and %g m", d[0], d[1], d[2], d[3]);
 }
 
