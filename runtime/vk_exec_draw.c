@@ -40,7 +40,7 @@
 #define SUPPORT_BYTES 1488u   // Ryujinx SupportBuffer (std140): alpha_test, is_bgra[8], viewport_inverse, viewport_size, ...;
                               // 1408 pcss, 1424 shadow_spread, 1440 pcss_depth and 1456 pcss_scale (translator patches 0010,
                               // 0011, 0017), 1472 HDR (support_fill)
-#define SUP_IN 11             // support_in: viewport size, point size, then pcss_depth and pcss_scale per cascade
+#define SUP_IN 15             // support_in: viewport size, point size, pcss_depth/scale per cascade, and PCSS parameters
 #define NVN_STAGE_VS 0
 #define NVN_STAGE_FS 1
 #define NVN_STAGE_CS 5
