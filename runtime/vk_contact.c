@@ -129,7 +129,7 @@ static int init(VkCtx *c) {
         rt_log("vk: contact shadows off: their pipeline could not be created");
         return 0;
     }
-    rt_log("vk: contact shadows on, strength %d%%%s", C.strength,
+    rt_log("vk: contact shadows on, strength %d%%%s", vk_contact_strength(),
            C.debug == 3 ? " (debug view: overhead cover)" : C.debug == 2 ? " (debug view: sun visibility)" : C.debug ? " (debug view)" : "");
     return C.ok = 1;
 }
