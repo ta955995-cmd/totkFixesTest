@@ -722,6 +722,7 @@ void res_init(void) {
     if (!resolution_bigger() && !live_scene) {
         // Even at the game's output and scene sizes, the shadow map heap is enlarged at startup so the
         // live setting can grow to 2048 later. Serve the rewritten HeapDef without enabling resolution patches.
+        if (shadow_kib()) fs_init();
         if (shadow_kib() && !R.heapdef_ok) {
             rt_log("resolution: no grown HeapDef table; live shadow resolution is unavailable");
             return;
@@ -1015,7 +1016,7 @@ int res_dlss_mode(const char *m) {
     float sc[2] = {(float)(w / s), (float)(h / s)};
     memcpy((uint8_t *)rt_patch_page() + 16, sc, sizeof sc);
     R.sw = w, R.sh = h;
-    size_pending = 1;
+    __atomic_store_n(&size_pending, 1, __ATOMIC_RELEASE);
     rt_log("resolution: DLSS %s: scene %ux%u", m, w, h);
     return 1;
 }
