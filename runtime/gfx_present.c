@@ -281,6 +281,7 @@ static void window_settings_live(void) {
     res_fov_live();
     res_dynres_live();
     res_shadow_range_live();
+    res_shadow_res_live();
     res_lod_steady_live();
     vk_sampler_settings_live();
     const char *e = cfg_value("TOTK_VK_PRESENT");
