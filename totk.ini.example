@@ -283,7 +283,7 @@
 # 3D render scale: the scene's size relative to the game resolution, game (5/6, the game's own 1600x900 at 1080p) or
 # a percentage (25 to 400); above 100 supersamples the scene (anti-aliasing). The scene stays within 8192 pixels a side
 # and within a texture heap under 2 GiB; the log says when it is smaller. On 1.4.3, changes apply at the next present
-# if the scene upscaler is off and the requested size fits the heap reserved at startup. Other cases need a restart.
+# if the scene upscaler is off and the requested size fits the heap reserved at startup (at least 100 %). Other cases need a restart.
 # render_scale = game
 # Dynamic resolution: 1 lets the game lower the scene to 90 or 80 % of that size, 0 keeps it at 100 %. The game decides
 # by a cost estimate made for the Switch, which grows with the scene's width and ignores how fast your GPU is: a
