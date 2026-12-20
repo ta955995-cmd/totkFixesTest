@@ -682,6 +682,9 @@ static const struct { const char *key, *section; } sections[] = {
 // value (it depends on the machine); its consumer reads cfg_get and keeps an "unset" branch.
 #define LIVE 1
 #define RESTART 0
+static const CfgMeta render_scale_restart = {
+    "RENDER_SCALE", "game", "game|50|67|75|100|125|150|200", RESTART
+};
 static const CfgMeta metas[] = {
     // Screen
     {"FULLSCREEN", "0", "0|1", LIVE},
@@ -1286,12 +1289,21 @@ const CfgMeta *cfg_meta(const char *key) {
     char k[64];
     snprintf(k, sizeof k, "%s", key);
     const char *name = norm_key(k);
-    for (size_t i = 0; i < sizeof metas / sizeof *metas; i++)
-        if (!strcmp(metas[i].key, name)) return &metas[i];
+    for (size_t i = 0; i < sizeof metas / sizeof *metas; i++) {
+        if (!strcmp(metas[i].key, name)) {
+            // Scene-size rebuilding is live only on 1.4.3; show the restart note on older game versions.
+            if (!RT_V143 && !strcmp(name, "RENDER_SCALE")) return &render_scale_restart;
+            return &metas[i];
+        }
+    }
     return NULL;
 }
 
-const CfgMeta *cfg_meta_at(int i) { return i >= 0 && (size_t)i < sizeof metas / sizeof *metas ? &metas[i] : NULL; }
+const CfgMeta *cfg_meta_at(int i) {
+    if (i < 0 || (size_t)i >= sizeof metas / sizeof *metas) return NULL;
+    if (!RT_V143 && !strcmp(metas[i].key, "RENDER_SCALE")) return &render_scale_restart;
+    return &metas[i];
+}
 
 const char *cfg_value(const char *name) {
     const char *e = cfg_get(name);
