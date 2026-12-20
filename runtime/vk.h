@@ -188,6 +188,7 @@ void vk_hdr_release(void);   // before the device goes away
 void vk_hdr_support(float out[4]);
 // vk_contact.c: screen-space contact shadows on the game's composed scene colour (TOTK_CONTACT_SHADOWS)
 int vk_contact_strength(void);   // percent, 0 = off
+void vk_contact_settings_live(void);   // update strength after cfg_version changes
 void vk_contact_release(void);   // before the device goes away
 void vk_present_flip(void);
 int vk_present_is_immediate(void);   // the swapchain's actual mode after any fallback
