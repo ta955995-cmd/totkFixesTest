@@ -59,15 +59,28 @@ static struct {
     uint64_t encl_frame;
     int pending;                       // the composite into scene ran; the march waits for the next pass
     uint64_t c4;
-} C;
+} C = {.strength = -1};
 
 int vk_contact_strength(void) {
-    if (!C.read) {   // once: the scan asks at every draw
-        int s = cfg_int("TOTK_CONTACT_SHADOWS");
-        C.strength = s < 0 ? 0 : s > 100 ? 100 : s;
-        C.read = 1;
+    int s = __atomic_load_n(&C.strength, __ATOMIC_ACQUIRE);
+    if (s < 0) {
+        int v = cfg_int("TOTK_CONTACT_SHADOWS");
+        v = v < 0 ? 0 : v > 100 ? 100 : v;
+        int unset = -1;
+        __atomic_compare_exchange_n(&C.strength, &unset, v, 0, __ATOMIC_RELEASE, __ATOMIC_RELAXED);
+        s = __atomic_load_n(&C.strength, __ATOMIC_ACQUIRE);
     }
-    return C.strength;
+    return s;
+}
+
+// Called at the present after cfg_version changes. The compute pipeline is created lazily on the first enabled frame;
+// scene-colour images always carry STORAGE usage (vk_texture.c), even if contact shadows started disabled.
+void vk_contact_settings_live(void) {
+    int v = cfg_int("TOTK_CONTACT_SHADOWS");
+    v = v < 0 ? 0 : v > 100 ? 100 : v;
+    int old = __atomic_exchange_n(&C.strength, v, __ATOMIC_ACQ_REL);
+    if (old != v) rt_log("vk: contact shadows %s%s", v ? "enabled" : "disabled",
+                         v ? " (strength updated)" : "");
 }
 
 static int init(VkCtx *c) {
