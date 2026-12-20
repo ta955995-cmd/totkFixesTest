@@ -44,7 +44,7 @@
 #include "vk_exec.h"
 
 static struct {
-    int read, tried, ok, strength, debug, logged, logged_up;
+    int tried, ok, strength, debug, logged, logged_up;
     PFN_vkCmdPushDescriptorSetKHR push;
     VkDescriptorSetLayout dsl;
     VkPipelineLayout layout;
