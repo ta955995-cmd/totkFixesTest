@@ -84,8 +84,10 @@ jobs:
           "$PYTHON_EXE" tests/romfs_shapes_check.py --cc clang
 
       - name: Compile the game-independent runtime library for x86-64-v2
-        shell: pwsh
-        run: python tools/build_game.py --make-runtime-lib --cpu v2 --out build/runtime-ci-v2
+        shell: msys2 {0}
+        run: |
+          PYTHON_EXE="$(cygpath -u "$pythonLocation")/python.exe"
+          "$PYTHON_EXE" tools/build_game.py --make-runtime-lib --cpu v2 --out build/runtime-ci-v2
 
       - name: Verify no generated game content entered the checkout
         shell: pwsh
