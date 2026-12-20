@@ -91,7 +91,10 @@ ROOT = Path(__file__).resolve().parent.parent
 # In a git worktree (tools/worktree.py) build/ and generated/ are junctions into the main checkout, and resolve() follows
 # them. MAIN_ROOT is where they land, so resolved paths still print and compare relative to a root.
 MAIN_ROOT = (ROOT / 'build').resolve().parent
-UCRT = Path(r'C:\msys64\ucrt64\bin')
+# MSYS2's GitHub Actions setup installs into a temporary directory, not necessarily C:\\msys64.
+# Prefer the active UCRT64 tools on PATH (also works in the MSYS2 shell), then use the local default.
+_CLANG_ON_PATH = shutil.which('clang.exe') or shutil.which('clang')
+UCRT = Path(_CLANG_ON_PATH).parent if WIN and _CLANG_ON_PATH else Path(r'C:\\msys64\\ucrt64\\bin')
 EXE = 'totk.exe' if WIN else 'totk'
 
 
