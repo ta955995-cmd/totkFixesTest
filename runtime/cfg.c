@@ -730,7 +730,7 @@ static const CfgMeta metas[] = {
     {"SHADOW_RANGE", "100", "50..400", LIVE},   // resolution.c res_shadow_range_live
     {"GRASS_RANGE", "100", "50..400", RESTART},
     {"CONTACT_SHADOWS", "0", "0..100", RESTART},
-    {"PCSS", "0", "0..200", RESTART},
+    {"PCSS", "0", "0..200", LIVE},   // vk_exec_draw.c support_fill reads the softness for each draw
     // Game
     {"FPS_LIMIT", "60", "30|40|45|60|72|80|90|120|144|display", LIVE},
     {"FPS60", "1", "0|1", LIVE},
