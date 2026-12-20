@@ -651,6 +651,19 @@ static void res_grass_range(void) {
            f[0], t[0], t[0], t[1], t[1], RT_V143 ? 1.0f / lod : 1.0f, RT_V143 ? 1.0f / (lod * lod) : 1.0f, pct);
 }
 
+// TOTK_LOD_STEADY: the game normally changes its LOD quality with load. The generated patch set replaces
+// that choice with the steady quality level. Its sites are selected through the runtime patch table, so switching
+// the set is safe during play and does not recreate graphics resources.
+void res_lod_steady_live(void) {
+    int set = rt_patch_set("steady");
+    if (set < 0) return;
+    int on = cfg_bool("TOTK_LOD_STEADY");
+    if (rt_patch_enabled(set) != on) {
+        rt_patch_switch(set, on);
+        rt_log("resolution: steady LOD quality %s", on ? "enabled" : "disabled");
+    }
+}
+
 void res_init(void) {
     res_shadow_range_live();
     res_grass_range();
