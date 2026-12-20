@@ -3115,7 +3115,7 @@ void vk_sampler_dlss_bias(float b) {
 // Caller holds the lock.
 static VkSampler sampler_for(VkCtx *c, const samp_par *s) {
     sampler_features(c);
-    SamplerKey k = {};
+    SamplerKey k = {0};
     k.p = *s;
     k.global_aniso = sf.aniso;
     if (dlss_bias != 0 && dlss_biased(&k.p)) k.p.lod_bias += dlss_bias;   // part of the key: samplers live until shutdown
