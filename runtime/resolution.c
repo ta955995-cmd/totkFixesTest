@@ -68,7 +68,7 @@ static struct {
     unsigned shadow;           // fixed sun shadow map size (TOTK_SHADOW_RES), 0: the game's own
     double dlss_k;             // TOTK_DLSS quality/balanced/performance/ultra_performance: the scene's share of the output, else 0
     double base_k;             // the scene's share without a DLSS mode (render_scale, or the game's 5/6)
-    unsigned hw, hh;           // the largest scene a DLSS mode change can ask for: the heap is sized for it
+    unsigned hw, hh;           // the largest live scene size: render_scale and DLSS changes stay within this heap
     int live;                  // 1.4.3 with DLSS able to run: the DLSS mode can change while the game runs
 } R;
 
@@ -255,9 +255,9 @@ static void decide(void) {
         rt_log("resolution: a %.0fx%.0f scene is larger than the port allows (8192 a side, a texture heap under 2 GiB "
                "past 4096 a side); %ux%u", R.ow * sk, R.oh * sk, R.sw, R.sh);
     }
-    // Keep the game's default 5/6 scene available even when the startup scale is lower. On 1.4.3 the
+    // Keep a full-output (100 %) scene available even when the startup scale is lower. On 1.4.3 the
     // renderer can rebuild its scene targets at a present, but the fixed heap cannot grow after mem_init.
-    double reserve_k = fmax(k, 5.0 / 6.0);
+    double reserve_k = fmax(k, 1.0);
     if (R.live) reserve_k = fmax(reserve_k, 2.0 / 3.0);   // the largest DLSS scene mode
     scene_for(reserve_k, &R.hw, &R.hh);
 }
@@ -921,7 +921,7 @@ void res_present(Cpu *c) {
 }
 
 // TOTK_RENDER_SCALE: 1.4.3 can rebuild the renderer's scene targets from its present path. The heap is fixed
-// before the game starts, so res_init reserves at least the game's 5/6 scene (or the larger startup scale); an increase
+// before the game starts, so res_init reserves at least a 100% scene (or the larger startup scale); an increase
 // beyond that reserved scene is refused. Scene upscalers keep their temporal history and therefore stay restart-only.
 void res_render_scale_live(void) {
     decide();
