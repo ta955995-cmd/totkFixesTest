@@ -78,7 +78,7 @@ jobs:
         run: python tests/hud_layout_test.py
 
       - name: Compile and run RomFS shape-selection harness
-        shell: msys2 {0}
+        shell: pwsh
         run: python tests/romfs_shapes_check.py --cc clang
 
       - name: Compile the game-independent runtime library for x86-64-v2
