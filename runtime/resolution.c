@@ -284,6 +284,7 @@ uint64_t res_heap_extra_kib(void) {
                   fmax(0.0, (double)R.hw * R.hh / (SCENE_W * SCENE_H) - 1.0);
     uint64_t kib = grow > 0 ? (uint64_t)ceil(DTA_KIB * (1.0 + grow) / 1024.0) * 1024 - DTA_KIB : 0;
     return kib + ((shadow_kib() + 1023) & ~1023ull);   // whole MiB
+}
 
 // 1.4.3's factor between the scene size it reads from the page and the one it renders. The game's scene setter
 // (main+0x585e48 and the code before it) multiplies the page's size by the canvas width (display configuration +0x10)
