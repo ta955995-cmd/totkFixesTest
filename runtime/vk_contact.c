@@ -86,7 +86,6 @@ void vk_contact_settings_live(void) {
 static int init(VkCtx *c) {
     C.tried = 1;
     vk_contact_strength();
-    if (!C.strength) return 0;
     const char *e = cfg_get("TOTK_CONTACT_DEBUG");   // 1: the contact shadow factor in grey, 2: the sun visibility,
                                                       // 3: the overhead cover
     C.debug = e ? atoi(e) : 0;
