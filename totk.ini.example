@@ -360,12 +360,13 @@
 # lod_steady = 0
 # Screen-space contact shadows, strength in percent (0 = off): after the game lights its scene, each pixel traces a
 # short way toward the sun through the depth buffer and darkens where something close blocks it, adding the small
-# shadows at feet, under stones and in grass that the shadow maps miss. Read at start.
+# shadows at feet, under stones and in grass that the shadow maps miss. Changes while the game runs take effect
+# at the next frame; eligible scene-colour images reserve storage usage even when this starts at 0.
 # contact_shadows = 0
 # Soft sun shadows (PCSS), percent of the default penumbra width (0 to 200; 0 = the game's own four-tap filter): sharp
 # where an object meets the ground and softer the further its shadow falls. The blur keeps its width on the ground
-# from one shadow cascade to the next, so it does not step up where a farther cascade begins. Done in the translated
-# shaders (translator patches 0010 and 0017), so the shader cache is rebuilt once after an update. Read at start.
+# from one shadow cascade to the next, so it does not step up where a farther cascade begins. The support parameters
+# are refreshed for each draw, so changes while the game runs take effect without rebuilding shaders or pipelines.
 # pcss = 0
 
 # The temporal upscaler for the 3D scene: off (the game's own scaling and FXAA), dlss (NVIDIA DLSS, on NVIDIA RTX GPUs
