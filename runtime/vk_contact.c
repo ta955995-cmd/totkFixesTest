@@ -233,7 +233,6 @@ int vk_contact_plan(const VkExec *ex, int pass, VkExecJob *j) {
     float px = u[7 * 4 + 0], py = u[8 * 4 + 1], zfar = u[14 * 4 + 1];
     if (!(ll > 1e-6f) || !(px > 0) || !(py > 0) || !(zfar > 1)) return 0;
     float w = (float)C.scene.width, h = (float)C.scene.height;
-    int strength = vk_contact_strength();
     *j = (VkExecJob){.scene = C.scene, .depth = C.depth, .sun = sun,
                      // The game renders one face per frame but skips some frames (about one in nine in the
                      // Rauru well): a cube from up to 30 frames back serves, or the march flickered on and off.
