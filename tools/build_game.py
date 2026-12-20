@@ -1236,18 +1236,21 @@ def main():
             sys.exit(f'{tool} not found: install ' + ('MSYS2 UCRT64 clang, lld and ninja' if WIN else 'clang, lld and ninja')
                      + ' (docs/building.md)')
     set_cgp_scan()
-    if not (gen / 'layout.json').is_file():
-        sys.exit(f'{gen / "layout.json"} not found: run the generator first')
-
-    layout = read_layout(gen)
-    names = [n for n, _, _ in layout]
-    wanted = args.modules.split(',') if args.modules else names
-    unknown = [m for m in wanted if m not in names]
-    if unknown:
-        sys.exit(f'unknown modules {unknown}; the layout has {names}')
-    linked = [m for m in names if m in wanted]
-    # --make-runtime-lib builds runtime/ only, so it never reads the generated chunks
-    mods = {} if args.make_runtime_lib else {m: chunk_files(gen, m) for m in linked}
+    if args.make_runtime_lib:
+        # The game-independent runtime archive needs no generated game code, layout, hashes or extracted files.
+        layout, names, linked, mods = [], [], [], {}
+        hashes, plugins = {}, {}
+    else:
+        if not (gen / 'layout.json').is_file():
+            sys.exit(f'{gen / "layout.json"} not found: run the generator first')
+        layout = read_layout(gen)
+        names = [n for n, _, _ in layout]
+        wanted = args.modules.split(',') if args.modules else names
+        unknown = [m for m in wanted if m not in names]
+        if unknown:
+            sys.exit(f'unknown modules {unknown}; the layout has {names}')
+        linked = [n for n in names if n in wanted]
+        mods = {m: chunk_files(gen, m) for m in linked}
 
     cpus = os.cpu_count() or 1
     free = hostmem.available_ram()
@@ -1256,19 +1259,21 @@ def main():
     if not args.jobs:
         print(f'build_game: {cpus} CPUs, {mib(budget)} for compile jobs'
               f'{"" if free is None else f" ({mib(free)} free memory)"}', flush=True)
-    plugins = read_plugin_files(gen)
-    missing = [n for n in names if n not in hashes and n not in plugins]
-    if missing:
-        sys.exit(f'{expected}: no exefs_sha256 for {missing}')
-    write_if_changed(out / 'modules.c', module_glue(layout, linked, hashes, paths, args.version, plugins,
-                                                    plt_bound_modules(gen, linked)))
-    if has_romfs:
-        count, size, dt = romfs_index.write(paths['romfs'], out)
-        print(f'romfs index: {count} files, {mib(size)}, {dt:.1f} s')
-    else:
-        romfs_index.write_placeholder(out)
-        print(f'build_game: warning: no {paths["romfs"] / "index.json"}; {EXE} will have no RomFS', file=sys.stderr)
-    copy_romfs_patches(args.version, out)
+    if not args.make_runtime_lib:
+        hashes = json.loads(Path(expected).read_text())['exefs_sha256']
+        plugins = read_plugin_files(gen)
+        missing = [n for n in names if n not in hashes and n not in plugins]
+        if missing:
+            sys.exit(f'{expected}: no exefs_sha256 for {missing}')
+        write_if_changed(out / 'modules.c', module_glue(layout, linked, hashes, paths, args.version, plugins,
+                                                        plt_bound_modules(gen, linked)))
+        if has_romfs:
+            count, size, dt = romfs_index.write(paths['romfs'], out)
+            print(f'romfs index: {count} files, {mib(size)}, {dt:.1f} s')
+        else:
+            romfs_index.write_placeholder(out)
+            print(f'build_game: warning: no {paths["romfs"] / "index.json"}; {EXE} will have no RomFS', file=sys.stderr)
+        copy_romfs_patches(args.version, out)
     global RUNTIME
     RUNTIME = (args.runtime or RUNTIME).resolve()
     stale = stale_shaders(RUNTIME)
