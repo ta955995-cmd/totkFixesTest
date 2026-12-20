@@ -587,7 +587,8 @@ static uint64_t pack(unsigned w, unsigned h) { return (uint64_t)h << 32 | w; }
 // texels per metre (TOTK_SHADOW_SCALE pays that back). The page is read as the game updates its cascade boundaries, so
 // this setting can change without recreating the shadow maps.
 void res_shadow_range_live(void) {
-    static int shown = -1, base = -1;
+    static int shown = -1, base = -1, base_saved;
+    static float base_d[4];
     int pct = cfg_int("TOTK_SHADOW_RANGE");
     pct = pct < 50 ? 50 : pct > 400 ? 400 : pct;
     if (pct == shown) return;
@@ -597,8 +598,13 @@ void res_shadow_range_live(void) {
         if (pct != 100) rt_log("resolution: the generated C has no cascade patch set; shadow_range stays 100");
         return;
     }
-    if (base < 0) base = rt_patch_enabled(set);   // restore the patch set's startup state when returning to 100 %
+    if (base < 0) {
+        base = rt_patch_enabled(set);
+        memcpy(base_d, (uint8_t *)rt_patch_page() + 64, sizeof base_d);
+        base_saved = 1;
+    }
     if (pct == 100) {
+        if (base_saved) memcpy((uint8_t *)rt_patch_page() + 64, base_d, sizeof base_d);
         if (rt_patch_enabled(set) != base) rt_patch_switch(set, base);
         rt_log("resolution: shadow cascades use their startup range");
         return;
