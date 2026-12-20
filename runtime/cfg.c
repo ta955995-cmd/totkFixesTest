@@ -706,7 +706,7 @@ static const CfgMeta metas[] = {
     {"DLSS_CHAR_MASK", "65", "0|35|65|100", LIVE},
     {"REFLEX", "off", "off|auto|on|boost", RESTART},
     {"FXAA", "1", "0|1", LIVE},
-    {"LOD_STEADY", "0", "0|1", RESTART},   // sets steady
+    {"LOD_STEADY", "0", "0|1", LIVE},      // resolution.c res_lod_steady_live switches the steady patch set
     {"ASPECT", "fit", "fit|stretch", LIVE},
     {"MOVIE_ASPECT", "keep", "keep|stretch", LIVE},
     {"FOV", "100", "70..140", LIVE},
