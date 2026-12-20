@@ -336,7 +336,8 @@
 # Read at start.
 # shadow_scale = 1
 # Sun shadow cascade range in percent of the game's (its cascades end at 20, 40, 80 and 160 m), 50 to 400: higher moves
-# the steps where shadows turn softer further away, and spreads the shadow map over more ground. Read at start.
+# the steps where shadows turn softer further away, and spreads the shadow map over more ground. Changes while
+# the game runs take effect at once.
 # shadow_range = 100
 # How far around the camera grass grows, in percent of the game's (its near grass map covers 62.5 m), 50 to 400.
 # Higher keeps the grass in meadows further out instead of growing it in a short way in front of you, and draws more of
