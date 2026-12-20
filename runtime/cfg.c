@@ -725,7 +725,7 @@ static const CfgMeta metas[] = {
     {"HDR_UI_NITS", "203", "80..500", LIVE},
     {"HDR_HUE", "70", "0..100", LIVE},
     {"DEVICE_PROFILE", "auto", "auto|desktop|deck", RESTART},
-    {"SHADOW_RES", "game", "game|256|512|768|1024|1536|2048", RESTART},
+    {"SHADOW_RES", "game", "game|256|512|768|1024|1536|2048", LIVE},   // resolution.c res_shadow_res_live
     {"SHADOW_SCALE", "1", "1..4", RESTART},
     {"SHADOW_RANGE", "100", "50..400", LIVE},   // resolution.c res_shadow_range_live
     {"GRASS_RANGE", "100", "50..400", RESTART},
