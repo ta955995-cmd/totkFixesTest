@@ -255,8 +255,11 @@ static void decide(void) {
         rt_log("resolution: a %.0fx%.0f scene is larger than the port allows (8192 a side, a texture heap under 2 GiB "
                "past 4096 a side); %ux%u", R.ow * sk, R.oh * sk, R.sw, R.sh);
     }
-    if (R.live) scene_for(fmax(k, 2.0 / 3.0), &R.hw, &R.hh);
-    else R.hw = R.sw, R.hh = R.sh;
+    // Keep the game's default 5/6 scene available even when the startup scale is lower. On 1.4.3 the
+    // renderer can rebuild its scene targets at a present, but the fixed heap cannot grow after mem_init.
+    double reserve_k = fmax(k, 5.0 / 6.0);
+    if (R.live) reserve_k = fmax(reserve_k, 2.0 / 3.0);   // the largest DLSS scene mode
+    scene_for(reserve_k, &R.hw, &R.hh);
 }
 
 // Texture heap for a sun shadow map above the base size: the four layers of 2 bytes, three maps in flight (the engine
@@ -733,7 +736,7 @@ void res_init(void) {
     rt_patch_switch(output, output_on);
     rt_patch_switch(scene, scene_on);
     R.on = 1;
-    if (R.live) g_fnprof = 1;   // until the game sets its render size: res_fn_hit, or res_present gives up
+    if (RT_V143) g_fnprof = 1;   // catch the renderer setup so render_scale can rebuild scene targets at a present
     // Another shape than 16:9 (more than 1% off): the camera takes the output's ratio (recomp/patches-v121.txt and
     // patches-v143.txt, set aspect), so a 21:9 output shows more of the world at the sides instead of a stretched 16:9 view. The HUD's layouts
     // for that shape come from romfs-patches-<w>x<h> (romfs.c overlay_init, tools/make_romfs_patches.py --aspect).
@@ -905,7 +908,7 @@ void res_present(Cpu *c) {
     static unsigned waited;
     if (g_fnprof && !renderer && ++waited == 1800) {
         g_fnprof = 0;
-        rt_log("resolution: the game's render size setup was not seen; DLSS modes change at the next start");
+        rt_log("resolution: the game's render size setup was not seen; live scene-size changes need a restart");
     }
     if (!size_pending || !renderer) return;
     size_pending = 0;
@@ -915,6 +918,60 @@ void res_present(Cpu *c) {
     memcpy(c->v, keep.v, sizeof c->v);
     c->nzcv = keep.nzcv, c->fpsr = keep.fpsr;
     rt_log("resolution: the game set the scene size %ux%u", R.sw, R.sh);
+}
+
+// TOTK_RENDER_SCALE: 1.4.3 can rebuild the renderer's scene targets from its present path. The heap is fixed
+// before the game starts, so res_init reserves at least the game's 5/6 scene (or the larger startup scale); an increase
+// beyond that reserved scene is refused. Scene upscalers keep their temporal history and therefore stay restart-only.
+void res_render_scale_live(void) {
+    decide();
+    const char *v = cfg_value("TOTK_RENDER_SCALE");
+    double k = 5.0 / 6.0;
+    if (strcmp(v, "game")) {
+        char *end;
+        double pct = strtod(v, &end);
+        if (end == v || *end || pct < 25 || pct > 400) {
+            rt_log("resolution: TOTK_RENDER_SCALE=%s is not game or a percentage 25..400; ignored", v);
+            return;
+        }
+        k = pct / 100.0;
+    }
+    if (fabs(k - R.base_k) < 0.000001) return;
+    if (!RT_V143) {
+        rt_log("resolution: render_scale changes need a restart on this game version (live scene resizing is 1.4.3 only)");
+        return;
+    }
+    if (vk_upscaler_on()) {
+        rt_log("resolution: render_scale changes need a restart while a scene upscaler is enabled (temporal history)");
+        return;
+    }
+    if (!R.on) {
+        rt_log("resolution: render_scale changes need a restart because the resolution patch is not active");
+        return;
+    }
+    unsigned w, h;
+    int limited = scene_for(k, &w, &h);
+    if (w > R.hw || h > R.hh) {
+        rt_log("resolution: render_scale %.0f%% exceeds the scene heap reserved at startup (%ux%u); restart to use it",
+               k * 100.0, R.hw, R.hh);
+        return;
+    }
+    double factor = scene_scale();
+    float sc[2] = {(float)(w / factor), (float)(h / factor)};
+    memcpy((uint8_t *)rt_patch_page() + 16, sc, sizeof sc);
+    R.base_k = k;
+    R.sw = w, R.sh = h;
+    R.scene_set = fabs(k - 5.0 / 6.0) >= 0.000001;
+    int scene_on = R.scene_set || R.dlss_k != 0 || R.live;
+    int output_on = R.ow != BASE_W || R.oh != BASE_H || (scene_on && ov_handheld());
+    int output = rt_patch_set("output"), scene = rt_patch_set("scene");
+    if (output >= 0) rt_patch_switch(output, output_on);
+    if (scene >= 0) rt_patch_switch(scene, scene_on);
+    size_pending = 1;
+    if (limited)
+        rt_log("resolution: render_scale %.0f%% limited by the reserved texture heap to scene %ux%u", k * 100.0, w, h);
+    else
+        rt_log("resolution: render_scale %.0f%%: scene %ux%u; renderer resize queued for the next present", k * 100.0, w, h);
 }
 
 int res_dlss_mode(const char *m) {
