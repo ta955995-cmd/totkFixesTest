@@ -715,10 +715,13 @@ void res_lod_steady_live(void) {
 void res_init(void) {
     res_shadow_range_live();
     res_grass_range();
-    if (!resolution_bigger()) {
+    // On 1.4.3, arm the renderer hook even when the game starts at its own sizes. Otherwise a player who starts
+    // with render_scale = game has no captured renderer and cannot switch to a custom scale without restarting.
+    // Scene upscalers own temporal history and do not use this live-resize path.
+    int live_scene = RT_V143 && !vk_upscaler_on();
+    if (!resolution_bigger() && !live_scene) {
         // Even at the game's output and scene sizes, the shadow map heap is enlarged at startup so the
         // live setting can grow to 2048 later. Serve the rewritten HeapDef without enabling resolution patches.
-        if (shadow_kib()) fs_init();
         if (shadow_kib() && !R.heapdef_ok) {
             rt_log("resolution: no grown HeapDef table; live shadow resolution is unavailable");
             return;
@@ -910,11 +913,11 @@ void res_asked(unsigned out[2]) {
 // as at start. The heap was sized for the largest scene a mode asks for. 1 when the size changed.
 #define SET_RENDER_SIZE 0x7000585bd0ull
 static uint64_t renderer;          // x0 of the game's own call of SET_RENDER_SIZE
-static volatile int size_pending;  // the page holds a size the game has not set yet
+static int size_pending;           // atomic: the page holds a size the game has not set yet
 
 void res_fn_hit(uint64_t addr, uint64_t x0) {
     if (addr != SET_RENDER_SIZE) return;
-    renderer = x0;
+    __atomic_store_n(&renderer, x0, __ATOMIC_RELEASE);
     g_fnprof = 0;
     rt_log("resolution: renderer at %#llx; the scene size can change while the game runs", (unsigned long long)x0);
 }
@@ -928,10 +931,10 @@ void res_present(Cpu *c) {
         g_fnprof = 0;
         rt_log("resolution: the game's render size setup was not seen; live scene-size changes need a restart");
     }
-    if (!size_pending || !renderer) return;
-    size_pending = 0;
+    uint64_t target = __atomic_load_n(&renderer, __ATOMIC_ACQUIRE);
+    if (!target || !__atomic_exchange_n(&size_pending, 0, __ATOMIC_ACQ_REL)) return;
     Cpu keep = *c;   // the guest's registers as at the present call: the setup runs as if it never happened
-    rt_call(c, SET_RENDER_SIZE, 2, (uint64_t)renderer, (uint64_t)1);
+    rt_call(c, SET_RENDER_SIZE, 2, target, (uint64_t)1);
     memcpy(c->x, keep.x, sizeof c->x);   // x0-x30 and sp (x[31]); the guest call returned with sp as it was anyway
     memcpy(c->v, keep.v, sizeof c->v);
     c->nzcv = keep.nzcv, c->fpsr = keep.fpsr;
@@ -967,6 +970,10 @@ void res_render_scale_live(void) {
         rt_log("resolution: render_scale changes need a restart because the resolution patch is not active");
         return;
     }
+    if (!__atomic_load_n(&renderer, __ATOMIC_ACQUIRE)) {
+        rt_log("resolution: render_scale change ignored because the game's renderer setup has not been captured yet");
+        return;
+    }
     unsigned w, h;
     int limited = scene_for(k, &w, &h);
     if (w > R.hw || h > R.hh) {
@@ -985,7 +992,7 @@ void res_render_scale_live(void) {
     int output = rt_patch_set("output"), scene = rt_patch_set("scene");
     if (output >= 0) rt_patch_switch(output, output_on);
     if (scene >= 0) rt_patch_switch(scene, scene_on);
-    size_pending = 1;
+    __atomic_store_n(&size_pending, 1, __ATOMIC_RELEASE);
     if (limited)
         rt_log("resolution: render_scale %.0f%% limited by the reserved texture heap to scene %ux%u", k * 100.0, w, h);
     else
