@@ -56,6 +56,7 @@ static void vert_plus_init(double ratio_over_16x9);
 #define SCENE_KEEP 4096      // per side: the heap bound shrinks no scene below this (scene_for)
 #define DTA_MAX_KIB 2031616u // DynamicTextureAllocatorMem grown at most to 1984 MiB, under 2 GiB (decide)
 #define SHADOW_BASE 960      // the sun shadow map's base size (its cascades: a D16 array of 4 layers)
+#define SHADOW_LIVE_MAX 2048 // reserve the largest selectable live map size before the game's fixed heap is created
 
 static struct {
     int decided;
@@ -234,8 +235,8 @@ static void decide(void) {
     const char *sr = cfg_value("TOTK_SHADOW_RES");
     if (strcmp(sr, "game")) {
         unsigned n = (unsigned)atoi(sr);
-        if (n >= 256 && n <= 4096 && !(n & 7)) R.shadow = n;
-        else rt_log("resolution: TOTK_SHADOW_RES=%s is not game or a size 256..4096 (a multiple of 8); game", sr);
+        if (n >= 256 && n <= SHADOW_LIVE_MAX && !(n & 7)) R.shadow = n;
+        else rt_log("resolution: TOTK_SHADOW_RES=%s is not game or a size 256..2048 (a multiple of 8); game", sr);
     }
     // A DLSS mode other than dlaa sets the scene size instead. On 1.4.3 with the scene upscaler able to run (DLSS with
     // its DLL there, FSR 4 with AMD's libraries there, or FSR 3.1 in the build)
@@ -260,8 +261,10 @@ static void decide(void) {
 
 // Texture heap for a sun shadow map above the base size: the four layers of 2 bytes, three maps in flight (the engine
 // makes the array anew each frame).
+// Reserve for the largest selectable live sun map, not just the startup value. The game creates three D16 arrays
+// (four cascades each) in flight; the map size can then change without growing DynamicTextureAllocator after mem_init.
 static uint64_t shadow_kib(void) {
-    return R.shadow > SHADOW_BASE ? ((uint64_t)R.shadow * R.shadow - SHADOW_BASE * SHADOW_BASE) * 8 * 3 / 1024 : 0;
+    return ((uint64_t)SHADOW_LIVE_MAX * SHADOW_LIVE_MAX - SHADOW_BASE * SHADOW_BASE) * 8 * 3 / 1024;
 }
 
 static int bigger(void) {
@@ -612,6 +615,37 @@ void res_shadow_range_live(void) {
     memcpy((uint8_t *)rt_patch_page() + 64, d, sizeof d);
     if (!rt_patch_enabled(set)) rt_patch_switch(set, 1);
     rt_log("resolution: shadow cascades end at %g, %g, %g and %g m", d[0], d[1], d[2], d[3]);
+}
+
+// TOTK_SHADOW_RES (game or 256..2048): the sun's four-layer D16 map is created anew as the game renders its
+// cascades, so changing page +92 and switching the shadow patch set takes effect on the next map. The HeapDef reserves
+// enough room for 2048 at startup; this costs about 75 MiB of DynamicTextureAllocator headroom even at the game's size.
+void res_shadow_res_live(void) {
+    static int shown = -1;
+    const char *v = cfg_value("TOTK_SHADOW_RES");
+    unsigned n = 0;
+    if (strcmp(v, "game")) {
+        char *end;
+        unsigned long x = strtoul(v, &end, 10);
+        if (end != v && !*end && x >= 256 && x <= SHADOW_LIVE_MAX && !(x & 7)) n = (unsigned)x;
+        else rt_log("resolution: TOTK_SHADOW_RES=%s is not game or a size 256..2048 (a multiple of 8); game", v);
+    }
+    if ((int)n == shown) return;
+    shown = (int)n;
+    int set = rt_patch_set("shadow");
+    if (set < 0) {
+        if (n) rt_log("resolution: the generated C has no shadow patch set; shadow_res stays game");
+        return;
+    }
+    if (!n) {
+        if (rt_patch_enabled(set)) rt_patch_switch(set, 0);
+        rt_log("resolution: sun shadow map size follows the game");
+        return;
+    }
+    int32_t size = (int32_t)n;
+    memcpy((uint8_t *)rt_patch_page() + 92, &size, sizeof size);
+    if (!rt_patch_enabled(set)) rt_patch_switch(set, 1);
+    rt_log("resolution: sun shadow map %ux%u (TOTK_SHADOW_RES)", n, n);
 }
 
 // The grass map's values on page +128..+144 (the grass patch set): extent, step, the two texture sizes, and the
