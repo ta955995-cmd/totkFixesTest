@@ -987,7 +987,7 @@ void res_render_scale_live(void) {
     memcpy((uint8_t *)rt_patch_page() + 16, sc, sizeof sc);
     R.base_k = k;
     R.sw = w, R.sh = h;
-    R.scene_set = fabs(k - 5.0 / 6.0) >= 0.000001;
+    R.scene_set = limited || fabs(k - 5.0 / 6.0) >= 0.000001;
     int scene_on = R.scene_set || R.dlss_k != 0 || R.live;
     int output_on = R.ow != BASE_W || R.oh != BASE_H || (scene_on && ov_handheld());
     int output = rt_patch_set("output"), scene = rt_patch_set("scene");
