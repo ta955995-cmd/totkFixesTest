@@ -634,6 +634,10 @@ void res_shadow_res_live(void) {
         if (end != v && !*end && x >= 256 && x <= SHADOW_LIVE_MAX && !(x & 7)) n = (unsigned)x;
         else rt_log("resolution: TOTK_SHADOW_RES=%s is not game or a size 256..2048 (a multiple of 8); game", v);
     }
+    if (n && !R.heapdef_ok) {
+        rt_log("resolution: no grown HeapDef table; shadow_res stays game");
+        return;
+    }
     if ((int)n == shown) return;
     shown = (int)n;
     int set = rt_patch_set("shadow");
