@@ -584,14 +584,23 @@ static uint64_t pack(unsigned w, unsigned h) { return (uint64_t)h << 32 | w; }
 // each frame instead. Other values multiply the boundaries through the cascade patch set (recomp/patches-v143.txt and
 // patches-v121.txt; the controller's sites take page +64 over 20 as the factor), so the sharp first cascade reaches further and the visible steps between cascades move away from the player, at the cost of shadow
 // texels per metre (TOTK_SHADOW_SCALE pays that back).
-static void res_shadow_range(void) {
-    int pct = cfg_int("TOTK_SHADOW_RANGE"), set = rt_patch_set("cascade");
-    if (pct == 100) return;
+void res_shadow_range_live(void) {
+    static int shown = -1;
+    int pct = cfg_int("TOTK_SHADOW_RANGE");
+    pct = pct < 50 ? 50 : pct > 400 ? 400 : pct;
+    if (pct == shown) return;
+    shown = pct;
+    int set = rt_patch_set("cascade");
     if (set < 0) {
-        rt_log("resolution: the generated C has no cascade patch set; shadow_range stays 100");
+        if (pct != 100) rt_log("resolution: the generated C has no cascade patch set; shadow_range stays 100");
         return;
     }
-    float k = (float)(pct < 50 ? 50 : pct > 400 ? 400 : pct) / 100.0f, d[4] = {20 * k, 40 * k, 80 * k, 160 * k};
+    if (pct == 100) {
+        rt_patch_switch(set, 0);
+        rt_log("resolution: shadow cascades use the game's own range");
+        return;
+    }
+    float k = (float)pct / 100.0f, d[4] = {20 * k, 40 * k, 80 * k, 160 * k};
     memcpy((uint8_t *)rt_patch_page() + 64, d, sizeof d);
     rt_patch_switch(set, 1);
     rt_log("resolution: shadow cascades end at %g, %g, %g and %g m", d[0], d[1], d[2], d[3]);
@@ -635,7 +644,7 @@ static void res_grass_range(void) {
 }
 
 void res_init(void) {
-    res_shadow_range();
+    res_shadow_range_live();
     res_grass_range();
     if (!bigger()) {
         rt_log("resolution: the game's own (output 1920x1080, scene 1600x900)");
