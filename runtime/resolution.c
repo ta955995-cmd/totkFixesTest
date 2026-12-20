@@ -928,7 +928,7 @@ void res_present(Cpu *c) {
     // recomp/patches-v143.txt `hook`) stops after 1800 presents (half a minute at 60 fps) and modes change at the
     // next start.
     static unsigned waited;
-    if (g_fnprof && !renderer && ++waited == 1800) {
+    if (g_fnprof && !__atomic_load_n(&renderer, __ATOMIC_ACQUIRE) && ++waited == 1800) {
         g_fnprof = 0;
         rt_log("resolution: the game's render size setup was not seen; live scene-size changes need a restart");
     }
@@ -1004,7 +1004,7 @@ int res_dlss_mode(const char *m) {
     decide();
     double k = dlss_share(m);
     if (k == R.dlss_k || !R.on) return 0;
-    if (!RT_V143 || !renderer) {
+    if (!RT_V143 || !__atomic_load_n(&renderer, __ATOMIC_ACQUIRE)) {
         rt_log("resolution: DLSS %s takes effect at the next start (the game set its render size already)", m);
         return 0;
     }
