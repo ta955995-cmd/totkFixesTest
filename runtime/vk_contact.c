@@ -184,7 +184,12 @@ static uint64_t frame_now(void) {
 }
 
 int vk_contact_plan(const VkExec *ex, int pass, VkExecJob *j) {
-    if (!vk_contact_strength()) return 0;
+    int strength = vk_contact_strength();
+    if (!strength) {
+        C.pending = 0;
+        C.sun = (VkExecTarget){0};
+        return 0;
+    }
     if (pass) {
         const VkExecTarget *scene, *depth;
         // The camera block: c4 of the fragment stage, 0x940 bytes. The composite binds it only after its pass begins, so
