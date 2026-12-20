@@ -271,18 +271,19 @@ static uint64_t shadow_kib(void) {
     return ((uint64_t)SHADOW_LIVE_MAX * SHADOW_LIVE_MAX - SHADOW_BASE * SHADOW_BASE) * 8 * 3 / 1024;
 }
 
-static int bigger(void) {
+// Resolution patches are needed only when the output or scene differs from the game's sizes. The shadow heap
+// reserve is independent: it must be present even at the game's resolution so TOTK_SHADOW_RES can change live.
+static int resolution_bigger(void) {
     decide();
-    return R.ow != BASE_W || R.oh != BASE_H || R.scene_set || shadow_kib();
+    return R.ow != BASE_W || R.oh != BASE_H || R.scene_set;
 }
 
 uint64_t res_heap_extra_kib(void) {
-    if (!bigger()) return 0;
+    decide();
     double grow = fmax(0.0, (double)R.ow * R.oh / (BASE_W * BASE_H) - 1.0) +
                   fmax(0.0, (double)R.hw * R.hh / (SCENE_W * SCENE_H) - 1.0);
     uint64_t kib = grow > 0 ? (uint64_t)ceil(DTA_KIB * (1.0 + grow) / 1024.0) * 1024 - DTA_KIB : 0;
     return kib + ((shadow_kib() + 1023) & ~1023ull);   // whole MiB
-}
 
 // 1.4.3's factor between the scene size it reads from the page and the one it renders. The game's scene setter
 // (main+0x585e48 and the code before it) multiplies the page's size by the canvas width (display configuration +0x10)
@@ -572,6 +573,10 @@ static void shadow_init(uint8_t *page) {
         rt_log("resolution: sun shadow map sized by the game (TOTK_SHADOW_RES=game)");
         return;
     }
+    if (!R.heapdef_ok) {
+        rt_log("resolution: no grown HeapDef table; custom sun shadow resolution stays off");
+        return;
+    }
     int set = rt_patch_set("shadow");
     if (set < 0) {
         rt_log("resolution: the generated C has no shadow patch set: the game sizes its shadow map");
@@ -709,7 +714,14 @@ void res_lod_steady_live(void) {
 void res_init(void) {
     res_shadow_range_live();
     res_grass_range();
-    if (!bigger()) {
+    if (!resolution_bigger()) {
+        // Even at the game's output and scene sizes, the shadow map heap is enlarged at startup so the
+        // live setting can grow to 2048 later. Serve the rewritten HeapDef without enabling resolution patches.
+        if (shadow_kib()) fs_init();
+        if (shadow_kib() && !R.heapdef_ok) {
+            rt_log("resolution: no grown HeapDef table; live shadow resolution is unavailable");
+            return;
+        }
         rt_log("resolution: the game's own (output 1920x1080, scene 1600x900)");
         shadow_init(rt_patch_page());
         return;
