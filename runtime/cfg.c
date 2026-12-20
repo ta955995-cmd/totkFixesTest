@@ -690,7 +690,7 @@ static const CfgMeta metas[] = {
     {"GPU_INDEX", "", NULL, RESTART},
     {"PERF_OVERLAY", "off", "off|fps|full", LIVE},
     {"OUTPUT_RES", "1920x1080", NULL, RESTART},
-    {"RENDER_SCALE", "game", "game|50|67|75|100|125|150|200", RESTART},
+    {"RENDER_SCALE", "game", "game|50|67|75|100|125|150|200", LIVE},   // resolution.c res_render_scale_live (1.4.3; bounded by startup heap)
     {"HUD_WIDTH", "full", "full|21:9|16:9", RESTART},
     {"DRAW_DISTANCE", "off", "off|subtle|balanced|extended", RESTART},
     {"DYNAMIC_RES", "1", "0|1", LIVE},   // resolution.c res_dynres_live
